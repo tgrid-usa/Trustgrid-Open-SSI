@@ -194,6 +194,11 @@ export default function HolderScreen({ navigation }: Props) {
           }}
         />
         <ActionButton
+          title="Verifier to holder proof (two phones) →"
+          color="#bf3989"
+          onPress={() => navigation.navigate("FlowPeerProof")}
+        />
+        <ActionButton
           title="My credentials"
           color="#6e7781"
           onPress={() => navigation.navigate("FlowWallet")}

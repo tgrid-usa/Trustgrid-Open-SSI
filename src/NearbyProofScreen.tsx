@@ -21,6 +21,7 @@ import {
   useMobileAgent,
   SdkError,
   TGDidComm,
+  type BleLinkState,
   type BleNearbyDevice,
   type NearbyProofRequest,
   type NearbyProofSource,
@@ -97,6 +98,57 @@ type FormatData = {
   };
 };
 
+// The SDK gives the holder 2 minutes (from the moment it connects) to send
+// its presentation. That clock covers loading the request, the user reading
+// it and tapping "Share", and the presentation travelling over BLE, which is
+// easily exceeded in a real test, so the verifier waits longer.
+const CONNECTION_TIMEOUT_MS = 180_000;
+const PRESENTATION_TIMEOUT_MS = 300_000;
+const REQUEST_TIMEOUT_MS = 120_000;
+const ACK_TIMEOUT_MS = 120_000;
+
+// Credo events, typed locally so the example does not depend on
+// @credo-ts/didcomm directly.
+type ProofStateEvent = {
+  type: "DidCommProofStateChanged";
+  payload: {
+    proofRecord: {
+      id: string;
+      state: string;
+      role?: string;
+      connectionId?: string;
+      errorMessage?: string;
+    };
+    previousState?: string | null;
+  };
+  metadata: { contextCorrelationId: string };
+};
+type MessageSentEvent = {
+  type: "DidCommMessageSent";
+  payload: {
+    message: {
+      message: { type: string };
+      connection?: { id: string; theirLabel?: string };
+    };
+    // SentToSession | SentToTransport | QueuedForPickup | Undeliverable
+    status: string;
+  };
+  metadata: { contextCorrelationId: string };
+};
+
+/** "https://didcomm.org/present-proof/2.0/presentation" -> "present-proof/presentation" */
+const shortMessageType = (type: string) => {
+  const parts = type.split("/");
+  return parts.length >= 3
+    ? `${parts[parts.length - 3]}/${parts[parts.length - 1]}`
+    : type;
+};
+
+const describeLink = (state: BleLinkState) =>
+  state.connected
+    ? `connected as ${state.role} (session ${state.sessionId.slice(0, 8)}…)`
+    : `disconnected${state.error ? ` (${state.error})` : ""}`;
+
 const errorMessage = (error: unknown) =>
   error instanceof SdkError
     ? `${error.code}: ${error.message}`
@@ -158,6 +210,48 @@ function Content({ didcomm }: { readonly didcomm: TGDidComm }) {
     stopScanRef.current = undefined;
     await stop?.().catch(() => undefined);
   }, []);
+
+  // What happened on the wire, used to explain a timeout.
+  const linkDroppedRef = useRef(false);
+  const verifierProofIdRef = useRef<string | undefined>(undefined);
+
+  // Diagnostics: BLE link, proof state changes and outgoing DIDComm messages.
+  // Without these a TIMEOUT says nothing about where the exchange stalled.
+  useEffect(() => {
+    const offLink = nearby.ble.onStateChange((state) => {
+      if (!state.connected) linkDroppedRef.current = true;
+      addLog(`BLE link ${describeLink(state)}`);
+    });
+
+    const onProofState = ({ payload }: ProofStateEvent) => {
+      const { proofRecord, previousState } = payload;
+      if (proofRecord.role === "verifier") {
+        verifierProofIdRef.current = proofRecord.id;
+      }
+      addLog(
+        `proof ${proofRecord.id.slice(0, 8)}… (${proofRecord.role ?? "?"}) ${previousState ?? "∅"} → ${proofRecord.state}${proofRecord.errorMessage ? ` — ${proofRecord.errorMessage}` : ""}`,
+      );
+    };
+
+    const onMessageSent = ({ payload }: MessageSentEvent) => {
+      const type = shortMessageType(payload.message.message.type);
+      const ok =
+        payload.status === "SentToSession" ||
+        payload.status === "SentToTransport";
+      addLog(
+        `${ok ? "➡" : "⚠️"} sent ${type}: ${payload.status}${ok ? "" : " (did NOT go over the BLE link)"}`,
+      );
+    };
+
+    const events = didcomm.agent.events;
+    events.on<ProofStateEvent>("DidCommProofStateChanged", onProofState);
+    events.on<MessageSentEvent>("DidCommMessageSent", onMessageSent);
+    return () => {
+      offLink();
+      events.off<ProofStateEvent>("DidCommProofStateChanged", onProofState);
+      events.off<MessageSentEvent>("DidCommMessageSent", onMessageSent);
+    };
+  }, [nearby, didcomm, addLog]);
 
   // Leaving the screen tears down hosting, scanning, the link and NFC.
   useEffect(
@@ -271,6 +365,8 @@ function Content({ didcomm }: { readonly didcomm: TGDidComm }) {
 
     setResult(undefined);
     setPhase("hosting");
+    linkDroppedRef.current = false;
+    verifierProofIdRef.current = undefined;
     addLog(
       `Hosting${shareOverNfc ? " + NFC sharing" : ""}, waiting for a holder…`,
     );
@@ -280,6 +376,8 @@ function Content({ didcomm }: { readonly didcomm: TGDidComm }) {
           host: { label, displayName: label },
           shareOverNfc,
           proofRequest,
+          connectionTimeoutMs: CONNECTION_TIMEOUT_MS,
+          presentationTimeoutMs: PRESENTATION_TIMEOUT_MS,
           onHosting: (session) => {
             setInvitationUrl(session.invitationUrl);
             addLog(`Session ${session.sessionId}`);
@@ -287,8 +385,9 @@ function Content({ didcomm }: { readonly didcomm: TGDidComm }) {
           onConnected: (connection) => {
             setPhase("requested");
             setInvitationUrl("");
+            linkDroppedRef.current = false;
             addLog(
-              `✅ Holder "${connection.theirLabel ?? "?"}" connected, proof request sent`,
+              `✅ Holder "${connection.theirLabel ?? "?"}" connected, sending proof request (waiting up to ${PRESENTATION_TIMEOUT_MS / 60_000} min for the presentation)`,
             );
           },
         });
@@ -313,9 +412,27 @@ function Content({ didcomm }: { readonly didcomm: TGDidComm }) {
     } catch (error) {
       // requestProofNearby already stopped nearby on failure.
       fail("Nearby proof request", error);
+      if (error instanceof SdkError && error.code === "TIMEOUT") {
+        addLog(`ℹ️ ${explainVerifierTimeout()}`);
+      }
       setInvitationUrl("");
       setPhase("idle");
     }
+  };
+
+  /**
+   * A TIMEOUT means the verifier's proof record never left `request-sent`:
+   * the holder's presentation did not arrive. (A presentation that arrives
+   * but fails verification ends as CANCELLED / abandoned, not TIMEOUT.)
+   */
+  const explainVerifierTimeout = () => {
+    if (!verifierProofIdRef.current) {
+      return "No holder connected in time (or the proof request was never created).";
+    }
+    if (linkDroppedRef.current) {
+      return "The BLE link dropped after the request was sent, so the holder's presentation never reached this phone. Keep the phones close and the holder's screen on, then retry.";
+    }
+    return "The holder never sent its presentation: it did not tap \"Share proof\" in time, or sharing failed on the holder. Check the holder phone's log.";
   };
 
   const copyInvitation = async () => {
@@ -351,7 +468,11 @@ function Content({ didcomm }: { readonly didcomm: TGDidComm }) {
     addLog(`Joining via ${what}, waiting for the proof request…`);
     try {
       const { proofRecord, sessionId, connectionRecord } =
-        await nearbyProofs.receiveProofRequestNearby({ label, source });
+        await nearbyProofs.receiveProofRequestNearby({
+          label,
+          source,
+          requestTimeoutMs: REQUEST_TIMEOUT_MS,
+        });
       addLog(
         `⬅ Proof request from "${connectionRecord.theirLabel ?? "?"}"${sessionId ? "" : " (online, via mediator)"}`,
       );
@@ -435,6 +556,7 @@ function Content({ didcomm }: { readonly didcomm: TGDidComm }) {
         proofExchangeRecordId: pending.proofExchangeRecordId,
         sessionId: pending.sessionId,
         waitForAck: true,
+        timeoutMs: ACK_TIMEOUT_MS,
       });
       addLog(`✅ Verifier acknowledged (state ${record.state})`);
       setHolderOutcome("Shared and acknowledged by the verifier ✅");

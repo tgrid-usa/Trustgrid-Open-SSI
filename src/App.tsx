@@ -21,9 +21,11 @@ import HolderScreen from "./flow/HolderScreen";
 import ServicesScreen from "./flow/ServicesScreen";
 import IssueCredentialScreen from "./flow/IssueCredentialScreen";
 import VerifyCredentialScreen from "./flow/VerifyCredentialScreen";
+import PeerProofScreen from "./flow/PeerProofScreen";
 import WalletCredentialsScreen from "./flow/WalletCredentialsScreen";
 import FlowNearbyScreen from "./flow/NearbyScreen";
 import FlowNearbyProofScreen from "./flow/NearbyProofScreen";
+import DidCommChatScreen from "./flow/DidCommChatScreen";
 
 const Stack = createNativeStackNavigator();
 
@@ -133,6 +135,11 @@ export default function App() {
                 options={{ title: "Verify Credential" }}
               />
               <Stack.Screen
+                name="FlowPeerProof"
+                component={PeerProofScreen}
+                options={{ title: "Verifier to Holder Proof" }}
+              />
+              <Stack.Screen
                 name="FlowWallet"
                 component={WalletCredentialsScreen}
                 options={{ title: "My Credentials" }}
@@ -146,6 +153,11 @@ export default function App() {
                 name="FlowNearbyProof"
                 component={FlowNearbyProofScreen}
                 options={{ title: "Nearby Proof (BLE / NFC)" }}
+              />
+              <Stack.Screen
+                name="FlowDidCommChat"
+                component={DidCommChatScreen}
+                options={{ title: "DIDComm Messaging (online)" }}
               />
             </Stack.Navigator>
           </NavigationContainer>

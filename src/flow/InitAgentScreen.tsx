@@ -145,6 +145,21 @@ export default function InitAgentScreen({ navigation }: Props) {
           </Section>
         ) : null}
 
+        {isInitialized ? (
+          <Section title="DIDComm messaging (online)">
+            <Text style={[ui.hint, { marginTop: 0, marginBottom: 10 }]}>
+              Connect to another holder with a QR invitation and exchange
+              DIDComm messages through the mediator. The phones need network
+              access, but do not have to be near each other.
+            </Text>
+            <ActionButton
+              title="Holder to Holder Messaging"
+              color="#0969da"
+              onPress={() => navigation.navigate("FlowDidCommChat")}
+            />
+          </Section>
+        ) : null}
+
         <ActionButton
           title="Next: Create DID & holder →"
           color="#2da44e"
