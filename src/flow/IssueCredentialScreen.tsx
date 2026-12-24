@@ -346,7 +346,7 @@ function IssueCredentialInner({ navigation, route }: Props) {
             <Text style={[ui.hint, { marginTop: 0, marginBottom: 10 }]}>
               Prove this credential to a verifier phone close by, without the
               mediator. On the other phone open the same screen and pick
-              &quot;Phone A — Verifier&quot;.
+              &quot;I am the verifier&quot;.
             </Text>
             <ActionButton
               title="5. Share proof nearby →"
