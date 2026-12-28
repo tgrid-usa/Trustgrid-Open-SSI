@@ -2,7 +2,7 @@
 # Manual changes might be lost - proceed with caution!
 
 __metadata:
-  version: 9
+  version: 10
   cacheKey: 10c0
 
 "@animo-id/mdoc@npm:^0.5.2":
@@ -3508,9 +3508,9 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@tgrid-usa/trustgrid-ssi-sdk@file:/Users/bhargavsuhagiya/Desktop/Trustgrid/SSI/Trustgrid-Open-SSI/package.tgz::locator=trustgrid-ssi-sdk-example%40workspace%3A.":
-  version: 0.1.0
-  resolution: "@tgrid-usa/trustgrid-ssi-sdk@file:/Users/bhargavsuhagiya/Desktop/Trustgrid/SSI/Trustgrid-Open-SSI/package.tgz#/Users/bhargavsuhagiya/Desktop/Trustgrid/SSI/Trustgrid-Open-SSI/package.tgz::hash=647546&locator=trustgrid-ssi-sdk-example%40workspace%3A."
+"@tgrid-usa/trustgrid-ssi-sdk@npm:^0.1.1":
+  version: 0.1.1
+  resolution: "@tgrid-usa/trustgrid-ssi-sdk@npm:0.1.1"
   dependencies:
     "@credo-ts/anoncreds": "npm:0.7.0"
     "@credo-ts/askar": "npm:0.7.0"
@@ -3534,7 +3534,7 @@ __metadata:
     react: "*"
     react-native: "*"
     react-native-fs: ^2.20.0
-  checksum: 10c0/ba4868e935bed14f88f5c4b814d933440d41442f4c6f1dc97d2e788243ca1d6fe3c7bc2f21542a158c18d0a9435dd06cb5d8408349e4d92c53756c3a6df18e14
+  checksum: 10c0/0bbf79ec7cbf9d0183b094dc0197078f768d5720e96a1f04beef220b34c44290e474d148ca181857d0a9c3543a4881aab850b32da8b32a5b36f262dd04b3adc2
   languageName: node
   linkType: hard
 
@@ -7378,9 +7378,9 @@ __metadata:
   linkType: hard
 
 "node-forge@npm:^1.3.3":
-  version: 1.4.5
-  resolution: "node-forge@npm:1.4.5"
-  checksum: 10c0/aaa5fd994f1f576b300a51cae025a05a2e6af0ba7d9222c2e81e9ca17fb51cd055dde5f9cdd06275512f737370cf41efcac3d4848aafca491793aa7f80ac66f3
+  version: 1.5.0
+  resolution: "node-forge@npm:1.5.0"
+  checksum: 10c0/bdde87875077b7c970de1c460446a2b0658818ee6e8da98de1dc249c6ee897eb5c9784918e2e506e629765976bfd526f541a90fdd571adcd9998d6a91473285d
   languageName: node
   linkType: hard
 
@@ -8260,7 +8260,7 @@ __metadata:
 
 "resolve@patch:resolve@npm%3A^1.22.11#optional!builtin<compat/resolve>":
   version: 1.22.14
-  resolution: "resolve@patch:resolve@npm%3A1.22.14#optional!builtin<compat/resolve>::version=1.22.14&hash=c3c19d"
+  resolution: "resolve@patch:resolve@npm%3A1.22.14#optional!builtin<compat/resolve>::version=1.22.14&hash=9bd1a5"
   dependencies:
     es-errors: "npm:^1.3.0"
     is-core-module: "npm:^2.18.0"
@@ -8268,7 +8268,7 @@ __metadata:
     supports-preserve-symlinks-flag: "npm:^1.0.0"
   bin:
     resolve: bin/resolve
-  checksum: 10c0/1e098939ebbdfe6ce355ce60523f2219d6a7072534f9deece27016acda0905768fc578d107afef45ec3b5ff8ccbdc8722c16b09056edd86b210a7df24e5ab198
+  checksum: 10c0/2bf4d1318884840e57943192c1d4d904a66cf9604272351acff36fe9f106cf6c723860fff0eceb798924aa79ce6b74c65df647ba0894ef3b1e2fb17ad458c2cd
   languageName: node
   linkType: hard
 
@@ -8949,7 +8949,7 @@ __metadata:
     "@openwallet-foundation/askar-react-native": "npm:0.6.0"
     "@react-navigation/native": "npm:^7.3.8"
     "@react-navigation/native-stack": "npm:^7.17.10"
-    "@tgrid-usa/trustgrid-ssi-sdk": /Users/bhargavsuhagiya/Desktop/Trustgrid/SSI/Trustgrid-Open-SSI/package.tgz
+    "@tgrid-usa/trustgrid-ssi-sdk": "npm:^0.1.1"
     "@types/react": "npm:~19.2.10"
     expo: "npm:~55.0.26"
     expo-build-properties: "npm:~55.0.18"
@@ -8970,6 +8970,7 @@ __metadata:
     react-native-safe-area-context: "npm:~5.6.2"
     react-native-screens: "npm:~4.23.0"
     react-native-web: "npm:~0.21.0"
+    toqr: "npm:^0.1.1"
   languageName: unknown
   linkType: soft
 
